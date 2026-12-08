@@ -1,0 +1,130 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}Dashboard{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Dashboard</h1>
+    <p class="muted">Your tasks, {{ g.user.username }}.</p>
+  </div>
+  <a class="btn btn-primary" href="{{ url_for('add_task') }}">{{ icon("plus") }} Add task</a>
+</div>
+
+<section class="stats" aria-label="Task statistics">
+  <div class="stat stat-total">
+    <span class="stat-label">Total tasks</span>
+    <span class="stat-value">{{ stats.total }}</span>
+  </div>
+  <div class="stat stat-pending">
+    <span class="stat-label">Pending</span>
+    <span class="stat-value">{{ stats.pending }}</span>
+  </div>
+  <div class="stat stat-progress">
+    <span class="stat-label">In progress</span>
+    <span class="stat-value">{{ stats.in_progress }}</span>
+  </div>
+  <div class="stat stat-completed">
+    <span class="stat-label">Completed</span>
+    <span class="stat-value">{{ stats.completed }}</span>
+  </div>
+</section>
+
+<form method="get" action="{{ url_for('dashboard') }}" class="toolbar card" role="search">
+  <div class="field field-search">
+    <label for="q" class="sr-only">Search tasks</label>
+    <input type="search" id="q" name="q" value="{{ search }}" maxlength="100"
+           placeholder="Search by title or description">
+  </div>
+
+  <div class="field">
+    <label for="status-filter" class="sr-only">Filter by status</label>
+    <select id="status-filter" name="status" data-autosubmit>
+      <option value="">All statuses</option>
+      {% for s in STATUSES %}
+        <option value="{{ s }}" {% if s == selected_status %}selected{% endif %}>{{ s }}</option>
+      {% endfor %}
+    </select>
+  </div>
+
+  <div class="field">
+    <label for="priority-filter" class="sr-only">Filter by priority</label>
+    <select id="priority-filter" name="priority" data-autosubmit>
+      <option value="">All priorities</option>
+      {% for p in PRIORITIES %}
+        <option value="{{ p }}" {% if p == selected_priority %}selected{% endif %}>{{ p }}</option>
+      {% endfor %}
+    </select>
+  </div>
+
+  <div class="toolbar-buttons">
+    <button type="submit" class="btn btn-primary">{{ icon("search") }} Search</button>
+    {% if filters_active %}
+      <a class="btn btn-ghost" href="{{ url_for('dashboard') }}">Clear</a>
+    {% endif %}
+  </div>
+</form>
+
+{% if tasks %}
+  <section class="task-grid" aria-label="Task list">
+    {% for task in tasks %}
+      {% set overdue = task.due_date and task.due_date < today and task.status != 'Completed' %}
+      <article class="task-card priority-{{ task.priority|lower }}{% if task.status == 'Completed' %} is-done{% endif %}">
+        <div class="task-top">
+          <h2 class="task-title">{{ task.title }}</h2>
+          <span class="badge badge-priority priority-{{ task.priority|lower }}">{{ task.priority }}</span>
+        </div>
+
+        {% if task.description %}
+          <p class="task-desc">{{ task.description }}</p>
+        {% endif %}
+
+        <p class="task-due{% if overdue %} is-overdue{% endif %}">
+          {{ icon("calendar") }}
+          {% if task.due_date %}
+            Due {{ task.due_date }}{% if overdue %} (overdue){% endif %}
+          {% else %}
+            No due date
+          {% endif %}
+        </p>
+
+        <div class="task-actions">
+          <form method="post" action="{{ url_for('update_status', task_id=task.id) }}" class="status-form">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="next" value="{{ request.full_path }}">
+            <label for="status-{{ task.id }}" class="sr-only">Status of {{ task.title }}</label>
+            <select id="status-{{ task.id }}" name="status"
+                    class="status-select status-{{ task.status|lower|replace(' ', '-') }}" data-autosubmit>
+              {% for s in STATUSES %}
+                <option value="{{ s }}" {% if s == task.status %}selected{% endif %}>{{ s }}</option>
+              {% endfor %}
+            </select>
+            <noscript><button type="submit" class="btn btn-ghost btn-small">Save</button></noscript>
+          </form>
+
+          <a class="btn btn-ghost btn-small" href="{{ url_for('edit_task', task_id=task.id) }}">{{ icon("edit") }} Edit</a>
+
+          <form method="post" action="{{ url_for('delete_task', task_id=task.id) }}"
+                data-confirm="Delete this task? This cannot be undone.">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="next" value="{{ request.full_path }}">
+            <button type="submit" class="btn btn-danger btn-small">{{ icon("trash") }} Delete</button>
+          </form>
+        </div>
+      </article>
+    {% endfor %}
+  </section>
+{% elif filters_active %}
+  <section class="empty card">
+    <h2>No tasks match your search</h2>
+    <p class="muted">Try a different word or clear the filters.</p>
+    <a class="btn btn-ghost" href="{{ url_for('dashboard') }}">Clear filters</a>
+  </section>
+{% else %}
+  <section class="empty card">
+    <h2>You have no tasks yet</h2>
+    <p class="muted">Add your first task to start tracking your progress.</p>
+    <a class="btn btn-primary" href="{{ url_for('add_task') }}">{{ icon("plus") }} Add task</a>
+  </section>
+{% endif %}
+{% endblock %}

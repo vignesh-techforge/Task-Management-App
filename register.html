@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}Register{% endblock %}
+
+{% block content %}
+<section class="auth-card card">
+  <h1>Create your account</h1>
+  <p class="muted">Your tasks are private and only visible to you.</p>
+
+  <form method="post" action="{{ url_for('register') }}" class="form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+    <div class="field">
+      <label for="username">Username</label>
+      <input type="text" id="username" name="username" value="{{ form.username }}"
+             minlength="3" maxlength="30" pattern="[A-Za-z0-9_]{3,30}"
+             autocomplete="username" required autofocus>
+      <small class="hint">3-30 characters: letters, numbers and underscores.</small>
+    </div>
+
+    <div class="field">
+      <label for="email">Email</label>
+      <input type="email" id="email" name="email" value="{{ form.email }}"
+             maxlength="254" autocomplete="email" required>
+    </div>
+
+    <div class="field">
+      <label for="password">Password</label>
+      <input type="password" id="password" name="password"
+             minlength="8" maxlength="128" autocomplete="new-password" required>
+      <small class="hint">At least 8 characters.</small>
+    </div>
+
+    <div class="field">
+      <label for="confirm_password">Confirm password</label>
+      <input type="password" id="confirm_password" name="confirm_password"
+             minlength="8" maxlength="128" autocomplete="new-password" required>
+    </div>
+
+    <button type="submit" class="btn btn-primary btn-block">Create account</button>
+  </form>
+
+  <p class="auth-switch muted">Already registered? <a href="{{ url_for('login') }}">Log in</a></p>
+</section>
+{% endblock %}
